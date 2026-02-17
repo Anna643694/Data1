@@ -1,0 +1,303 @@
+-- Creating databese with name Credit
+
+Create Database Credit;
+
+-- Creating table in Credit database
+Use Credit
+go
+
+
+-- truncating the code  ; or go 
+
+--Drop table Individual;
+CREATE TABLE Individual (
+  IndividualId int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+  IndividualName nvarchar(255) NOT NULL,
+  Salary int CHECK (Salary >= 25000 AND Salary <= 150000),
+  state  VARCHAR(2)
+)
+
+Insert into Individual values ('Susha Naik',28000,'ON')
+Insert into Individual values ('Shreyas Krishnamurthy',33000,'ON')
+Insert into Individual values ('Martin Siu',115000,'ON')
+Insert into Individual values ('Rajesh Reddy Palleti',26890,'BC')
+Insert into Individual values ('Manasa Mooli',25000,'AB')
+Insert into Individual values ('Sergey Khanzhin',33000,'ON')
+Insert into Individual values ('Vishnu Sai',39852,'AB')
+Insert into Individual values ('Alexandra Arabit',66900,'BC')
+
+--trying to insert non matching values and see the error
+Insert into Individual values ('Alexandra Arabit',11000,'BC')
+
+-- access to the table
+grant select, insert, update, delete on Individual to -- user;
+revoke delete on Individual to -- user;
+deny delete on Individual to --user; 
+
+
+
+-- Data Masking
+alter table 'table name' alter column 'colum name' add masked with(function = 'default()')-- can work with varchar type values
+alter table 'table name' alter column 'colum name' add masked with(function = 'partial(2,"xxxx",2)')-- can work with phone/mobile numbers
+alter table 'table name' alter column 'colum name' add masked with(function = 'email()')-- can work with emails
+alter table 'table name' alter column 'colum name' add masked with(function = 'random(1,9)') -- can work with numbers
+
+
+-- Alter table Individual
+
+Alter table Individual add  EmpDate int  
+Select *
+from Individual
+ 
+-- update Empdate with values
+Update Individual
+set EmpDate = 2022
+where IndividualId in (2,3,7,8)
+
+Update Individual
+set EmpDate = 2021
+where IndividualId not in (2,3,7,8)
+
+Select *
+from Individual
+
+--Alter table Individual drop EmpDate
+
+-- posible altering ways
+ Alter table 'table name' add 'colum name' 'column type';
+ Alter table 'table name' drop 'colum name';
+ Alter table  'table name' alter column 'colum name' int ('or any type') not null;
+ Alter table 'table name' add constraint 'priamary key name-- index anme' primary key ('column name which need to be as priamry');
+ Alter table 'table name' add constraint 'check name-- index name' check ('putting some condition')
+ Alter table 'table name' add constraint 'Unique name-- index name' unique ('field name')
+ Alter table 'table name' add foreign key ('existing column name which will be child of parent table') references 'table2'('the parent column anme from table2')
+ Alter table 'table name' drop constraint 'index name'
+
+ -- Selection with different name partitioning
+ Select i.IndividualId as 'Individual ID'
+ ,i.IndividualId as [Individual Name]
+ ,i.Salary 
+ ,state as State
+ ,i.EmpDate  'Employment year'
+ from Individual i
+
+ -- Select Statment with functionalities
+ Insert into Individual values ('Vish Shai',39852,'AB',null)
+Insert into Individual values ('Alexandr Arab',59900,'BC',null)
+
+
+Select *
+from Individual
+--where Salary > 50000
+--where Salary between 30000 and 55000
+--where Salary not between 30000 and 55000
+--where state = 'ON' and Empdate is not null
+--where State In ('AB','BC')
+--where State  not In ('AB','BC')
+--where Empdate like '%21' -- other like options like '%%'/ like ' %'/ like '% ' / like '2__%'
+--where Empdate not like '%21'
+--where Empdate is not null
+--where Empdate is null
+
+
+-- Some aggregation from table
+
+Select
+Count(*) as rocount -- or count(1) the count of rows Count(IndividualId) / count(distinct IndividualId)
+,MIn(Salary) as MinSalary  -- the minimum value of cloumn
+,MAx(Salary) as MaxSalary -- the Maximum value of column 
+,sum(Salary) as totalSalary -- the cumulative value of the column
+,avg(Salary) as AvgSalary -- the avarage amount of salary
+,stdev(Salary) AS StdSalary -- the standard deviation of salary
+from Individual
+
+
+Select i.IndividualId
+,i.IndividualName
+,charindex(' ',IndividualName) as charachter -- showing the position of character which appear in string
+,Left(IndividualName,charindex(' ',IndividualName)-1) as Firstname -- return the left part of the string
+,right(IndividualName,len(IndividualName)- charindex(' ',IndividualName)) as Lastname -- return the right part of the string
+,state
+,len(State) as lenDtate -- the length of the column
+,cast(Empdate as varchar(4)) as EmployementDate -- changing the field type in query
+,Convert(Numeric(28,2),Salary) as ModifyedSalary -- changing the field type in query
+,substring(cast(Empdate as varchar(4)),3,2) as Yearpart -- return the specific parts from the string
+,ISnull(Empdate,1990) as NewDate -- replacing the null values with the specified one
+, concat(ISnull(Empdate,1990),'-','01-01') as Fulldate -- merging the fields and texts
+,convert (Date,concat(ISnull(Empdate,1990),'-','01-01')) as [Fulldate with date type]
+,Format(convert (Date,concat(ISnull(Empdate,1990),'-','01-01')), 'MM/dd/yyyy') as [Fulldate with other format]
+from Individual i
+
+
+
+-- Group by method and how to filter queries in this case
+Select
+State,
+Empdate,
+sum(Salary) as totalsalary
+from Individual
+where EmpDate is not null -- filtering data before grouping
+group by State,Empdate -- grouping with the non-aggregated columns
+having Empdate = 2022 --filtering data after grouping
+
+
+-- Subquery, CTE, Temp table, View
+
+
+------- Subquery -- Select statement under Select Statement
+select *
+from (Select
+State,
+Empdate,
+sum(Salary) as totalsalary
+from Individual
+where EmpDate is not null 
+group by State,Empdate 
+having Empdate = 2022) as subquery;
+
+
+-- CTE -- temporary result set which can be executed with Select statement
+With cte as(
+Select
+State AS Province,
+Empdate AS employmentYear,
+sum(Salary) as totalsalary
+from Individual
+where EmpDate is not null 
+group by State,Empdate 
+having Empdate = 2022
+)
+Select*
+from cte
+;
+
+-- Temp table-- temporary table which fisicaly is created in DB and remaining 1 day
+-- drop table #temp
+Select
+State AS Province,
+Empdate AS employmentYear,
+sum(Salary) as totalsalary
+into #temp -- if write without #, the non-temporary table will be created in DB
+-- #temp : local temp table  ##temp : global temp table 
+from Individual
+where EmpDate is not null 
+group by State,Empdate 
+having Empdate = 2022
+
+select * from #temp
+
+
+-- View 
+--Drop view Indview
+Create VIEW Indview 
+AS
+(Select
+State AS Province,
+Empdate AS employmentYear,
+sum(Salary) as totalsalary
+from Individual
+where EmpDate is not null 
+group by State,Empdate 
+having Empdate = 2022)
+
+select * from Indview
+
+
+-- Window Functions
+
+
+Select 
+State
+,EmpDate
+,Salary
+,Row_number() over(partition by State order by EmpDate desc) as RN -- return column with number of rows for each State 
+,rank() OVER (partition by State order by EmpDate desc) Rank -- the rank of State 
+,DENSE_RANK() OVER (partition by State order by EmpDate desc) DenseRank -- the rank of State by keeping the number oredering
+,format(Percent_RANK() OVER (partition by State order by EmpDate desc),'P') PercentRank -- the percentage rank by State
+,LAG(Salary,1) OVER (partition by State order by EmpDate desc) as PreviousSalary -- return the previous value of salary (lag can be changed) 
+,LEAD(Salary,1) OVER (partition by State order by EmpDate desc) as NextSalary -- the return the next value of the salary (lag can be changed) 
+,LAST_VALUE(Salary) OVER (partition by State order by EmpDate desc) as LastSalary -- the last value of partitioned field
+,FIRST_VALUE(Salary) OVER (partition by State order by EmpDate desc) as FirstSalary -- the first value of partitioned field
+,Max(Salary) OVER (partition by State order by EmpDate desc)
+,MIN(Salary) OVER (partition by State order by EmpDate desc)
+,SUM(Salary) OVER (partition by State order by EmpDate desc)
+,AVG(Salary) OVER (partition by State order by EmpDate desc)
+,COUNT(Salary) OVER (partition by State order by EmpDate desc)
+
+from Individual
+
+
+-- Case When and IIF
+
+Select *
+, CASE WHEN EmpDate = 2022 then 'New'
+		WHEN  EmpDate = 2021 then 'Old'
+		else 'No info'
+		end AS EmpStatus -- returns a conditional column and allows multiple conditions
+, IIF(EmpDate=2022,'New','Old') as [EmpStatus with one condition] --  returns a conditional column with 1 condition
+from Individual
+
+
+-- Joinings
+Select *
+
+from Individual i
+/*left join (
+Select *
+from Individual
+where  EmpDate=2022 
+) as i1 on i.IndividualId = i1.IndividualId*/
+
+/*Right join (
+Select *
+from Individual
+where  EmpDate=2022 
+) as i2 on i.IndividualId = i2.IndividualId*/
+
+/*INNER join (
+Select *
+from Individual
+where  EmpDate=2022 
+) as i3 on i.IndividualId = i3.IndividualId*/
+
+FULL join (
+Select *
+from Individual
+where  EmpDate=2022 
+) as i4 on i.IndividualId = i4.IndividualId
+
+
+-- Union statement
+Select 
+State AS Province,
+Empdate AS employmentYear,
+sum(Salary) as totalsalary
+from Individual
+where EmpDate is not null 
+group by State,Empdate 
+having Empdate = 2022
+
+Union  -- append the queries  distinct results. Union ALL appand with duplication (the naming,types and the count of columns must be the same for appanding queries)
+
+Select 
+State AS Province,
+Empdate AS employmentYear,
+sum(Salary) as totalsalary
+from Individual
+where EmpDate is not null 
+group by State,Empdate 
+having Empdate = 2021
+
+
+Select DISTINCT TOP(10) * -- returns top 10 rows
+ -- returns the distinct rows
+from Individual
+
+
+
+--- Indexing
+
+create clustered index 'index name' on 'table name'('cloumn name'),
+create nonclustered index 'index name' on 'table name'('cloumn name1' asc,'cloumn name2' desc)
+Create nonclustered index 'index name' on 'table name'('cloumn name') where 'other conditional cloumn name' in ('conditions')
+Create nonclustered index 'index name' on 'table name'('cloumn name') include ('other cloumn name which will contain exact the same indexing and can be used separtly')
